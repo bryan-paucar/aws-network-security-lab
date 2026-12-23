@@ -30,18 +30,18 @@ La VPC se distribuye en dos zonas de disponibilidad para organizar los recursos 
 
 | Subred | Tipo | Zona de disponibilidad | CIDR |
 |---|---|---|---|
-| BFPA PublicNet01 | Pública | us-east-1a | `10.20.1.0/24` |
-| BFPA PublicNet02 | Pública | us-east-1b | `10.20.2.0/24` |
-| BFPA PrivateNet03 | Privada | us-east-1a | `10.20.3.0/24` |
-| BFPA PrivateNet04 | Privada | us-east-1b | `10.20.4.0/24` |
-| BFPA PrivateNet05 | Privada | us-east-1a | `10.20.5.0/24` |
-| BFPA PrivateNet06 | Privada | us-east-1b | `10.20.6.0/24` |
+| BFPAPublicNet01 | Pública | us-east-1a | `10.20.1.0/24` |
+| BFPAPublicNet02 | Pública | us-east-1b | `10.20.2.0/24` |
+| BFPAPrivateNet03 | Privada | us-east-1a | `10.20.3.0/24` |
+| BFPAPrivateNet04 | Privada | us-east-1b | `10.20.4.0/24` |
+| BFPAPrivateNet05 | Privada | us-east-1a | `10.20.5.0/24` |
+| BFPAPrivateNet06 | Privada | us-east-1b | `10.20.6.0/24` |
 
 ## Infraestructura desplegada
 
 ### Servidor A — Servidor público y bastión
 
-- Sistema operativo: Amazon Linux.
+- Sistema operativo: Amazon Linux 2023.
 - Dirección IP privada: `10.20.1.100`.
 - Dirección IP pública: asignada por AWS.
 - Servicio web: Apache HTTP Server.
@@ -50,7 +50,7 @@ La VPC se distribuye en dos zonas de disponibilidad para organizar los recursos 
 
 ### Servidor B — Servidor privado
 
-- Sistema operativo: Amazon Linux.
+- Sistema operativo: Amazon Linux 2023.
 - Dirección IP privada: `10.20.4.100`.
 - Sin dirección IP pública.
 - Acceso administrativo SSH mediante el servidor bastión.
@@ -60,20 +60,27 @@ La VPC se distribuye en dos zonas de disponibilidad para organizar los recursos 
 
 ### Security Groups
 
-Se configuraron grupos de seguridad para controlar el tráfico de las instancias EC2:
+Se configuraron dos grupos de seguridad para controlar el tráfico de las instancias EC2:
+
+- **BFPAPublicsg:** asociado al servidor público.
+- **BFPAPrivatesg:** asociado al servidor privado.
+
+Las reglas controlan:
 
 - Acceso SSH para administración remota.
 - Acceso HTTP al servidor público.
-- Acceso HTTPS según las reglas configuradas.
 - Tráfico ICMP para pruebas de conectividad.
 - Comunicación controlada entre los servidores público y privado.
-- Restricción de conexiones mediante direcciones de origen, destino, protocolos y puertos.
+- Tráfico DNS y HTTPS de salida.
 
 Los Security Groups son mecanismos de filtrado con estado (*stateful*), por lo que permiten automáticamente el tráfico de respuesta de las conexiones autorizadas.
 
 ### Network ACLs
 
-Se configuraron listas de control de acceso a nivel de subred para complementar la protección proporcionada por los Security Groups.
+Se configuraron listas de control de acceso a nivel de subred para complementar la protección proporcionada por los Security Groups:
+
+- **BFPA12acl:** ACL utilizada para el filtrado de tráfico de la red pública.
+- **BFPA34acl:** ACL utilizada para el filtrado de tráfico de la red privada.
 
 Las reglas implementadas incluyen:
 
@@ -85,6 +92,8 @@ Las reglas implementadas incluyen:
 
 Las Network ACLs son mecanismos sin estado (*stateless*), por lo que es necesario controlar tanto el tráfico de entrada como el de salida.
 
+La configuración detallada de las reglas se encuentra en [`configuracion/reglas-seguridad.md`](configuracion/reglas-seguridad.md).
+
 ## Pruebas y validación
 
 Se realizaron pruebas prácticas para comprobar la conectividad entre instancias, el acceso a los servicios y el funcionamiento de las políticas de seguridad.
@@ -94,14 +103,16 @@ Se realizaron pruebas prácticas para comprobar la conectividad entre instancias
 | Ping desde el equipo local al servidor A | Correcto |
 | Acceso HTTP al servidor A | Correcto |
 | Ping desde A hacia B | Permitido |
-| Ping hacia 8.8.8.8 | Permitido |
-| Ping hacia 8.8.4.4 | Bloqueado |
-| HTTPS hacia www.madrid.org | Permitido |
-| HTTPS hacia raices.madrid.org | Bloqueado |
+| Ping hacia `8.8.8.8` | Permitido |
+| Ping hacia `8.8.4.4` | Bloqueado |
+| HTTPS hacia `www.madrid.org` | Permitido (HTTP 200) |
+| HTTPS hacia `raices.madrid.org` | Bloqueado (Connection timed out) |
 | Acceso SSH al servidor B mediante bastión | Correcto |
 | Ping desde B hacia A | Permitido |
 
 Las pruebas permitieron verificar el funcionamiento de la segmentación de red, el filtrado de tráfico y el acceso administrativo mediante el servidor bastión.
+
+Las evidencias de estas comprobaciones están disponibles en la carpeta [`capturas/`](capturas/README.md).
 
 ## Tecnologías y servicios utilizados
 
@@ -112,7 +123,7 @@ Las pruebas permitieron verificar el funcionamiento de la segmentación de red, 
 - Network ACLs.
 - Internet Gateway.
 - Tablas de rutas.
-- Amazon Linux.
+- Amazon Linux 2023.
 - Apache HTTP Server.
 - SSH y ProxyCommand.
 - Protocolos TCP/IP, ICMP, HTTP y HTTPS.
