@@ -12,6 +12,16 @@ El laboratorio implementa una infraestructura basada en una Virtual Private Clou
 
 La infraestructura se construyó sobre una VPC con el bloque CIDR `10.20.0.0/16`, distribuida en seis subredes y dos zonas de disponibilidad.
 
+### Diagrama de arquitectura
+
+El siguiente diagrama representa la arquitectura de red implementada, incluyendo la segmentación de subredes, los componentes de conectividad y los mecanismos de seguridad configurados.
+
+![Arquitectura de seguridad de red AWS](arquitectura/aws-network-security-architecture.png)
+
+El archivo original del diagrama, editable mediante diagrams.net, también está disponible:
+
+[Consultar o descargar el diagrama editable](arquitectura/aws-network-security-architecture.drawio).
+
 ### Componentes principales
 
 - **Amazon VPC:** red virtual aislada para desplegar y organizar los recursos.
@@ -136,7 +146,8 @@ aws-network-security-lab/
 ├── README.md
 │
 ├── arquitectura/
-│   └── (Diagrama de arquitectura pendiente de finalizar)
+│   ├── aws-network-security-architecture.png
+│   └── aws-network-security-architecture.drawio
 │
 ├── capturas/
 │   ├── README.md
@@ -149,11 +160,13 @@ aws-network-security-lab/
     └── reglas-seguridad.md
 ```
 
+La carpeta `arquitectura/` contiene el diagrama visual de la infraestructura AWS y su archivo fuente editable.
+
 La carpeta `capturas/` contiene 26 evidencias visuales de la infraestructura desplegada, la configuración de seguridad y las pruebas de conectividad. Su archivo README incluye un índice para facilitar la consulta de cada evidencia.
 
 ## Estado del proyecto
 
-**Implementación y pruebas completadas. Documentación y presentación del repositorio en proceso de finalización.**
+**Implementación, pruebas y documentación técnica completadas.**
 
 La infraestructura desplegada en AWS fue eliminada después de completar las comprobaciones, con el objetivo de evitar costes innecesarios.
 
