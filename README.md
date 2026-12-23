@@ -22,7 +22,7 @@ La infraestructura se construyó sobre una VPC con el bloque CIDR `10.20.0.0/16`
 - **Security Groups:** cortafuegos con estado asociados a las instancias EC2.
 - **Network ACLs:** listas de control de acceso sin estado aplicadas a nivel de subred.
 - **Amazon EC2:** instancias Linux utilizadas para desplegar y probar los servicios.
-- **Servidor bastión:** punto de acceso administrativo para conectar mediante SSH con el servidor privado.
+- **Servidor bastión:** instancia pública que permite administrar el servidor privado mediante conexiones SSH, sin necesidad de asignarle una dirección IP pública.
 
 ## Distribución de subredes
 
@@ -30,18 +30,18 @@ La VPC se distribuye en dos zonas de disponibilidad para organizar los recursos 
 
 | Subred | Tipo | Zona de disponibilidad | CIDR |
 |---|---|---|---|
-| BFPAPublicNet01 | Pública | us-east-1a | 10.20.1.0/24 |
-| BFPA PublicNet02 | Pública | us-east-1b | 10.20.2.0/24 |
-| BFPA PrivateNet03 | Privada | us-east-1a | 10.20.3.0/24 |
-| BFPA PrivateNet04 | Privada | us-east-1b | 10.20.4.0/24 |
-| BFPA PrivateNet05 | Privada | us-east-1a | 10.20.5.0/24 |
-| BFPA PrivateNet06 | Privada | us-east-1b | 10.20.6.0/24 |
+| BFPA PublicNet01 | Pública | us-east-1a | `10.20.1.0/24` |
+| BFPA PublicNet02 | Pública | us-east-1b | `10.20.2.0/24` |
+| BFPA PrivateNet03 | Privada | us-east-1a | `10.20.3.0/24` |
+| BFPA PrivateNet04 | Privada | us-east-1b | `10.20.4.0/24` |
+| BFPA PrivateNet05 | Privada | us-east-1a | `10.20.5.0/24` |
+| BFPA PrivateNet06 | Privada | us-east-1b | `10.20.6.0/24` |
 
 ## Infraestructura desplegada
 
-### Servidor A — Servidor público
+### Servidor A — Servidor público y bastión
 
-- Sistema operativo: Amazon Linux 2023.
+- Sistema operativo: Amazon Linux.
 - Dirección IP privada: `10.20.1.100`.
 - Dirección IP pública: asignada por AWS.
 - Servicio web: Apache HTTP Server.
@@ -50,7 +50,7 @@ La VPC se distribuye en dos zonas de disponibilidad para organizar los recursos 
 
 ### Servidor B — Servidor privado
 
-- Sistema operativo: Amazon Linux 2023.
+- Sistema operativo: Amazon Linux.
 - Dirección IP privada: `10.20.4.100`.
 - Sin dirección IP pública.
 - Acceso administrativo SSH mediante el servidor bastión.
@@ -69,7 +69,7 @@ Se configuraron grupos de seguridad para controlar el tráfico de las instancias
 - Comunicación controlada entre los servidores público y privado.
 - Restricción de conexiones mediante direcciones de origen, destino, protocolos y puertos.
 
-Los Security Groups son mecanismos de filtrado con estado, por lo que permiten automáticamente el tráfico de respuesta de las conexiones autorizadas.
+Los Security Groups son mecanismos de filtrado con estado (*stateful*), por lo que permiten automáticamente el tráfico de respuesta de las conexiones autorizadas.
 
 ### Network ACLs
 
@@ -82,9 +82,8 @@ Las reglas implementadas incluyen:
 - Control de puertos TCP y puertos efímeros.
 - Permisos y bloqueos selectivos según direcciones IP.
 - Aplicación de reglas mediante prioridades numéricas.
-- Reglas explícitas de denegación para el tráfico no autorizado.
 
-Las Network ACLs son mecanismos sin estado, por lo que es necesario controlar tanto el tráfico de entrada como el de salida.
+Las Network ACLs son mecanismos sin estado (*stateless*), por lo que es necesario controlar tanto el tráfico de entrada como el de salida.
 
 ## Pruebas y validación
 
@@ -113,7 +112,7 @@ Las pruebas permitieron verificar el funcionamiento de la segmentación de red, 
 - Network ACLs.
 - Internet Gateway.
 - Tablas de rutas.
-- Amazon Linux 2023.
+- Amazon Linux.
 - Apache HTTP Server.
 - SSH y ProxyCommand.
 - Protocolos TCP/IP, ICMP, HTTP y HTTPS.
@@ -129,16 +128,17 @@ aws-network-security-lab/
 │   └── (Diagrama de arquitectura pendiente de finalizar)
 │
 ├── capturas/
-│   ├── 01-...png
-│   ├── 02-...png
+│   ├── README.md
+│   ├── 01-vpc-y-mapa-de-recursos.png
+│   ├── 02-listado-de-subredes.png
 │   ├── ...
-│   └── 26-...png
+│   └── 26-prueba-ping-desde-equipo-local-servidor-publico.png
 │
 └── configuracion/
     └── reglas-seguridad.md
 ```
 
-La carpeta `capturas/` contiene 26 evidencias visuales de la infraestructura desplegada, la configuración de seguridad y las pruebas de conectividad.
+La carpeta `capturas/` contiene 26 evidencias visuales de la infraestructura desplegada, la configuración de seguridad y las pruebas de conectividad. Su archivo README incluye un índice para facilitar la consulta de cada evidencia.
 
 ## Estado del proyecto
 
