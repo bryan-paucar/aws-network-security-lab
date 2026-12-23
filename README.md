@@ -2,81 +2,93 @@
 
 ## Descripción del proyecto
 
-Diseño e implementación de una arquitectura de red segura en Amazon Web Services (AWS), aplicando principios de segmentación de red, control de acceso y seguridad perimetral.
+Diseño, implementación y validación de una arquitectura de red segura en **Amazon Web Services (AWS)**, aplicando principios de segmentación de redes, seguridad perimetral y control de acceso.
 
-La infraestructura utiliza una red privada virtual (VPC) distribuida en varias subredes públicas y privadas, con mecanismos de filtrado de tráfico y acceso remoto seguro mediante un servidor bastión.
+El laboratorio implementa una infraestructura basada en una Virtual Private Cloud (VPC), distribuida en subredes públicas y privadas y desplegada en dos zonas de disponibilidad. Se incorporan mecanismos de filtrado mediante Security Groups y Network ACLs, así como acceso administrativo seguro a los recursos privados mediante un servidor bastión.
 
-**Región:** US East (N. Virginia).
+**Región de AWS:** US East (N. Virginia) — `us-east-1`.
 
 ## Arquitectura de red
 
-Se implementó una VPC con el rango de direcciones `10.20.0.0/16`, distribuida en seis subredes y dos zonas de disponibilidad.
+La infraestructura se construyó sobre una VPC con el bloque CIDR `10.20.0.0/16`, distribuida en seis subredes y dos zonas de disponibilidad.
 
 ### Componentes principales
 
-- **VPC:** red privada virtual para aislar los recursos.
-- **Subredes públicas:** permiten alojar servicios accesibles desde Internet.
-- **Subredes privadas:** aíslan los recursos internos y evitan su exposición directa.
+- **Amazon VPC:** red virtual aislada para desplegar y organizar los recursos.
+- **Subredes públicas:** alojan los recursos que necesitan conectividad directa con Internet.
+- **Subredes privadas:** alojan recursos internos sin exposición directa mediante direcciones IP públicas.
 - **Internet Gateway:** proporciona conectividad entre la VPC e Internet.
-- **Tablas de rutas:** controlan el encaminamiento del tráfico.
-- **Security Groups:** aplican reglas de filtrado con estado a las instancias.
-- **Network ACLs:** filtran tráfico entrante y saliente a nivel de subred.
-- **Instancias EC2:** alojan los servidores Linux.
-- **Servidor bastión:** permite administrar recursos privados mediante SSH.
+- **Tablas de rutas:** determinan el encaminamiento del tráfico de red.
+- **Security Groups:** cortafuegos con estado asociados a las instancias EC2.
+- **Network ACLs:** listas de control de acceso sin estado aplicadas a nivel de subred.
+- **Amazon EC2:** instancias Linux utilizadas para desplegar y probar los servicios.
+- **Servidor bastión:** punto de acceso administrativo para conectar mediante SSH con el servidor privado.
 
 ## Distribución de subredes
 
+La VPC se distribuye en dos zonas de disponibilidad para organizar los recursos y separar los segmentos públicos y privados.
+
 | Subred | Tipo | Zona de disponibilidad | CIDR |
 |---|---|---|---|
-| PublicNet01 | Pública | us-east-1a | 10.20.1.0/24 |
-| PublicNet02 | Pública | us-east-1b | 10.20.2.0/24 |
-| PrivateNet03 | Privada | us-east-1a | 10.20.3.0/24 |
-| PrivateNet04 | Privada | us-east-1b | 10.20.4.0/24 |
-| PrivateNet05 | Privada | us-east-1a | 10.20.5.0/24 |
-| PrivateNet06 | Privada | us-east-1b | 10.20.6.0/24 |
+| BFPAPublicNet01 | Pública | us-east-1a | 10.20.1.0/24 |
+| BFPA PublicNet02 | Pública | us-east-1b | 10.20.2.0/24 |
+| BFPA PrivateNet03 | Privada | us-east-1a | 10.20.3.0/24 |
+| BFPA PrivateNet04 | Privada | us-east-1b | 10.20.4.0/24 |
+| BFPA PrivateNet05 | Privada | us-east-1a | 10.20.5.0/24 |
+| BFPA PrivateNet06 | Privada | us-east-1b | 10.20.6.0/24 |
 
 ## Infraestructura desplegada
 
-### Servidor A — Público
+### Servidor A — Servidor público
 
-- Sistema operativo: Amazon Linux.
+- Sistema operativo: Amazon Linux 2023.
 - Dirección IP privada: `10.20.1.100`.
+- Dirección IP pública: asignada por AWS.
 - Servicio web: Apache HTTP Server.
 - Acceso HTTP desde Internet.
-- Función de bastión para administrar el servidor privado.
+- Función de servidor bastión para administrar el servidor privado mediante SSH.
 
-### Servidor B — Privado
+### Servidor B — Servidor privado
 
-- Sistema operativo: Amazon Linux.
+- Sistema operativo: Amazon Linux 2023.
 - Dirección IP privada: `10.20.4.100`.
 - Sin dirección IP pública.
-- Acceso administrativo SSH a través del servidor A.
+- Acceso administrativo SSH mediante el servidor bastión.
+- Comunicación interna controlada mediante Security Groups y Network ACLs.
 
 ## Políticas de seguridad
 
 ### Security Groups
 
-Se configuraron reglas de entrada y salida para controlar las comunicaciones de las instancias:
+Se configuraron grupos de seguridad para controlar el tráfico de las instancias EC2:
 
 - Acceso SSH para administración remota.
-- Acceso HTTP al servidor web.
+- Acceso HTTP al servidor público.
+- Acceso HTTPS según las reglas configuradas.
 - Tráfico ICMP para pruebas de conectividad.
 - Comunicación controlada entre los servidores público y privado.
-- Restricción de conexiones según origen, destino y protocolo.
+- Restricción de conexiones mediante direcciones de origen, destino, protocolos y puertos.
+
+Los Security Groups son mecanismos de filtrado con estado, por lo que permiten automáticamente el tráfico de respuesta de las conexiones autorizadas.
 
 ### Network ACLs
 
-Se implementaron listas de control de acceso sin estado a nivel de subred:
+Se configuraron listas de control de acceso a nivel de subred para complementar la protección proporcionada por los Security Groups.
 
-- Reglas de entrada y salida.
+Las reglas implementadas incluyen:
+
+- Filtrado de tráfico entrante y saliente.
 - Permisos específicos para SSH, HTTP, HTTPS e ICMP.
-- Control de puertos TCP.
-- Bloqueo selectivo de destinos y tráfico.
+- Control de puertos TCP y puertos efímeros.
+- Permisos y bloqueos selectivos según direcciones IP.
 - Aplicación de reglas mediante prioridades numéricas.
+- Reglas explícitas de denegación para el tráfico no autorizado.
+
+Las Network ACLs son mecanismos sin estado, por lo que es necesario controlar tanto el tráfico de entrada como el de salida.
 
 ## Pruebas y validación
 
-Se realizaron comprobaciones para verificar la conectividad y el funcionamiento de las políticas de seguridad:
+Se realizaron pruebas prácticas para comprobar la conectividad entre instancias, el acceso a los servicios y el funcionamiento de las políticas de seguridad.
 
 | Prueba | Resultado |
 |---|---|
@@ -85,12 +97,14 @@ Se realizaron comprobaciones para verificar la conectividad y el funcionamiento 
 | Ping desde A hacia B | Permitido |
 | Ping hacia 8.8.8.8 | Permitido |
 | Ping hacia 8.8.4.4 | Bloqueado |
-| HTTPS hacia raices.madrid.org | Bloqueado |
 | HTTPS hacia www.madrid.org | Permitido |
+| HTTPS hacia raices.madrid.org | Bloqueado |
 | Acceso SSH al servidor B mediante bastión | Correcto |
 | Ping desde B hacia A | Permitido |
 
-## Tecnologías utilizadas
+Las pruebas permitieron verificar el funcionamiento de la segmentación de red, el filtrado de tráfico y el acceso administrativo mediante el servidor bastión.
+
+## Tecnologías y servicios utilizados
 
 - Amazon Web Services (AWS).
 - Amazon VPC.
@@ -98,36 +112,42 @@ Se realizaron comprobaciones para verificar la conectividad y el funcionamiento 
 - Security Groups.
 - Network ACLs.
 - Internet Gateway.
-- Amazon Linux.
+- Tablas de rutas.
+- Amazon Linux 2023.
 - Apache HTTP Server.
 - SSH y ProxyCommand.
-- TCP/IP, ICMP, HTTP y HTTPS.
+- Protocolos TCP/IP, ICMP, HTTP y HTTPS.
 
 ## Estructura del repositorio
 
 ```text
 aws-network-security-lab/
+│
 ├── README.md
+│
 ├── arquitectura/
-│   └── diagrama-red.png
+│   └── (Diagrama de arquitectura pendiente de finalizar)
+│
 ├── capturas/
-│   ├── 01-vpc-subredes.png
-│   ├── 02-puerta-enlace.png
-│   ├── 03-tablas-rutas.png
-│   ├── 04-grupos-seguridad.png
-│   ├── 05-acl-red.png
-│   ├── 06-instancias-ec2.png
-│   └── 07-pruebas-conectividad.png
+│   ├── 01-...png
+│   ├── 02-...png
+│   ├── ...
+│   └── 26-...png
+│
 └── configuracion/
     └── reglas-seguridad.md
 ```
 
+La carpeta `capturas/` contiene 26 evidencias visuales de la infraestructura desplegada, la configuración de seguridad y las pruebas de conectividad.
+
 ## Estado del proyecto
 
-**Implementación y pruebas completadas.**
+**Implementación y pruebas completadas. Documentación y presentación del repositorio en proceso de finalización.**
 
-La infraestructura se eliminó tras finalizar las comprobaciones para evitar costes innecesarios en AWS. Este repositorio conserva la documentación técnica y las evidencias de la configuración y validación.
+La infraestructura desplegada en AWS fue eliminada después de completar las comprobaciones, con el objetivo de evitar costes innecesarios.
+
+El repositorio conserva las evidencias visuales y la documentación técnica del laboratorio.
 
 ---
 
-*Laboratorio de arquitectura cloud, segmentación de redes y seguridad perimetral en AWS.*
+*Laboratorio práctico de arquitectura cloud, segmentación de redes y seguridad perimetral en Amazon Web Services.*
